@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026 VGHUST 研究成果發表會 開幕影片</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #080f1e;
+      color: #faf6ee;
+      font-family: 'Noto Serif TC', 'Noto Serif', Georgia, serif;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* ── Video wrapper ── */
+    #player-wrap {
+      position: relative;
+      width: min(100vw, 177.78vh);   /* 16:9 */
+      aspect-ratio: 16 / 9;
+      background: #000;
+      box-shadow: 0 0 80px rgba(45,212,191,0.12), 0 0 160px rgba(232,181,106,0.06);
+    }
+
+    #video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+    }
+
+    /* ── Splash overlay (shown before first play) ── */
+    #splash {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 80% 70% at 50% 50%,
+        rgba(232,181,106,0.08) 0%,
+        rgba(45,212,191,0.05) 40%,
+        rgba(8,15,30,0.85) 75%,
+        #080f1e 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      transition: opacity 0.6s ease;
+      z-index: 10;
+    }
+    #splash.hidden { opacity: 0; pointer-events: none; }
+
+    .splash-badge {
+      font-family: 'DM Mono', 'Courier New', monospace;
+      font-size: clamp(10px, 1.4vw, 14px);
+      letter-spacing: 0.42em;
+      color: rgba(45,212,191,0.8);
+      text-transform: uppercase;
+    }
+    .splash-title {
+      font-size: clamp(18px, 3.2vw, 46px);
+      font-weight: 900;
+      color: #faf6ee;
+      text-align: center;
+      line-height: 1.5;
+      letter-spacing: 0.06em;
+      text-shadow: 0 0 40px rgba(232,181,106,0.35);
+    }
+    .splash-sub {
+      font-size: clamp(11px, 1.5vw, 18px);
+      color: rgba(250,246,238,0.55);
+      letter-spacing: 0.12em;
+    }
+
+    #play-splash-btn {
+      margin-top: 16px;
+      padding: clamp(12px,1.8vh,20px) clamp(32px,5vw,64px);
+      background: linear-gradient(135deg, rgba(232,181,106,0.18), rgba(45,212,191,0.18));
+      border: 1.5px solid rgba(232,181,106,0.55);
+      border-radius: 4px;
+      color: #E8B56A;
+      font-family: 'Noto Serif TC', serif;
+      font-size: clamp(14px, 2vw, 22px);
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      cursor: pointer;
+      transition: background 0.25s, border-color 0.25s, box-shadow 0.25s, transform 0.15s;
+      backdrop-filter: blur(6px);
+    }
+    #play-splash-btn:hover {
+      background: linear-gradient(135deg, rgba(232,181,106,0.32), rgba(45,212,191,0.28));
+      border-color: rgba(232,181,106,0.9);
+      box-shadow: 0 0 28px rgba(232,181,106,0.4), 0 0 56px rgba(232,181,106,0.15);
+      transform: scale(1.04);
+    }
+    #play-splash-btn:active { transform: scale(0.98); }
+
+    /* ── Pause overlay (shown when paused mid-playback) ── */
+    #pause-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 8;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    #pause-overlay.visible { opacity: 1; }
+    .pause-icon {
+      width: clamp(48px, 8vw, 96px);
+      height: clamp(48px, 8vw, 96px);
+      background: rgba(8,15,30,0.65);
+      border: 2px solid rgba(250,246,238,0.4);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(8px);
+    }
+    .pause-icon svg { width: 42%; height: 42%; }
+
+    /* ── Controls bar ── */
+    #controls {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      padding: clamp(8px,1.2vh,14px) clamp(12px,2vw,24px);
+      background: linear-gradient(to top, rgba(8,15,30,0.92) 0%, transparent 100%);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(6px,0.8vh,10px);
+      z-index: 9;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    #controls.visible { opacity: 1; }
+
+    /* Progress bar */
+    #progress-track {
+      width: 100%;
+      height: 4px;
+      background: rgba(250,246,238,0.18);
+      border-radius: 2px;
+      cursor: pointer;
+      position: relative;
+      transition: height 0.15s;
+    }
+    #progress-track:hover { height: 6px; }
+    #progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #E8B56A, #2DD4BF);
+      border-radius: 2px;
+      pointer-events: none;
+      transition: width 0.1s linear;
+    }
+    #progress-thumb {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 12px; height: 12px;
+      background: #E8B56A;
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow: 0 0 8px rgba(232,181,106,0.8);
+      transition: opacity 0.2s;
+    }
+    #progress-track:hover #progress-thumb { opacity: 1; }
+
+    /* Bottom row */
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      gap: clamp(10px,1.5vw,18px);
+    }
+
+    .ctrl-btn {
+      background: none;
+      border: none;
+      color: rgba(250,246,238,0.75);
+      cursor: pointer;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      transition: color 0.2s;
+    }
+    .ctrl-btn:hover { color: #E8B56A; }
+    .ctrl-btn svg { width: clamp(18px,2.2vw,28px); height: clamp(18px,2.2vw,28px); }
+
+    #time-display {
+      font-family: 'DM Mono', 'Courier New', monospace;
+      font-size: clamp(10px,1.2vw,14px);
+      color: rgba(250,246,238,0.55);
+      letter-spacing: 0.08em;
+      min-width: 7em;
+    }
+
+    /* Pulse animation for the splash button icon */
+    @keyframes pulse-ring {
+      0%   { box-shadow: 0 0 0 0 rgba(232,181,106,0.45); }
+      70%  { box-shadow: 0 0 0 14px rgba(232,181,106,0); }
+      100% { box-shadow: 0 0 0 0 rgba(232,181,106,0); }
+    }
+    #play-splash-btn { animation: pulse-ring 2.2s ease-out infinite; }
+    #play-splash-btn:hover { animation: none; }
+
+    /* Decorative corner lines on the player */
+    #player-wrap::before,
+    #player-wrap::after {
+      content: '';
+      position: absolute;
+      width: 32px; height: 32px;
+      z-index: 12;
+      pointer-events: none;
+    }
+    #player-wrap::before {
+      top: 0; left: 0;
+      border-top: 1.5px solid rgba(232,181,106,0.5);
+      border-left: 1.5px solid rgba(232,181,106,0.5);
+    }
+    #player-wrap::after {
+      bottom: 0; right: 0;
+      border-bottom: 1.5px solid rgba(45,212,191,0.5);
+      border-right: 1.5px solid rgba(45,212,191,0.5);
+    }
+  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=DM+Mono:wght@400;500&display=swap" />
+</head>
+<body>
+
+<div id="player-wrap">
+  <video id="video" src="opening.mp4" preload="metadata" playsinline></video>
+
+  <!-- Splash (first play) -->
+  <div id="splash">
+    <div class="splash-badge">2026 · VGHUST Annual Research Presentation</div>
+    <div class="splash-title">
+      榮總台灣聯合大學系統<br />暨合作研究成果發表會
+    </div>
+    <div class="splash-sub">2026.06.06 &nbsp;·&nbsp; 國立政治大學產創總中心</div>
+    <button id="play-splash-btn">▶ &nbsp;開幕播放</button>
+  </div>
+
+  <!-- Pause overlay icon -->
+  <div id="pause-overlay">
+    <div class="pause-icon">
+      <svg viewBox="0 0 24 24" fill="rgba(250,246,238,0.85)">
+        <rect x="5" y="4" width="4" height="16" rx="1"/>
+        <rect x="15" y="4" width="4" height="16" rx="1"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div id="controls">
+    <!-- Progress -->
+    <div id="progress-track">
+      <div id="progress-fill"></div>
+      <div id="progress-thumb"></div>
+    </div>
+    <!-- Buttons row -->
+    <div class="ctrl-row">
+      <!-- Play / Pause button -->
+      <button class="ctrl-btn" id="play-pause-btn" title="播放 / 暫停">
+        <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor" style="display:none">
+          <polygon points="5,3 19,12 5,21"/>
+        </svg>
+        <svg id="icon-pause" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="5" y="4" width="4" height="16" rx="1"/>
+          <rect x="15" y="4" width="4" height="16" rx="1"/>
+        </svg>
+      </button>
+      <!-- Restart -->
+      <button class="ctrl-btn" id="restart-btn" title="從頭播放">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <polyline points="1 4 1 10 7 10"/>
+          <path d="M3.51 15a9 9 0 1 0 .49-4.5"/>
+        </svg>
+      </button>
+      <!-- Time -->
+      <span id="time-display">0:00 &nbsp;/&nbsp; 1:00</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  const video        = document.getElementById('video');
+  const splash       = document.getElementById('splash');
+  const pauseOverlay = document.getElementById('pause-overlay');
+  const controls     = document.getElementById('controls');
+  const progressTrack= document.getElementById('progress-track');
+  const progressFill = document.getElementById('progress-fill');
+  const progressThumb= document.getElementById('progress-thumb');
+  const playPauseBtn = document.getElementById('play-pause-btn');
+  const iconPlay     = document.getElementById('icon-play');
+  const iconPause    = document.getElementById('icon-pause');
+  const restartBtn   = document.getElementById('restart-btn');
+  const timeDisplay  = document.getElementById('time-display');
+  const playSplashBtn= document.getElementById('play-splash-btn');
+
+  let started = false;
+  let pauseIconTimer = null;
+  let controlsHideTimer = null;
+  let isDragging = false;
+
+  // ── Helpers ──────────────────────────────────────────────────
+  function fmt(s) {
+    const m = Math.floor(s / 60);
+    const ss = String(Math.floor(s % 60)).padStart(2, '0');
+    return `${m}:${ss}`;
+  }
+
+  function updatePlayPauseIcons() {
+    if (video.paused) {
+      iconPlay.style.display  = '';
+      iconPause.style.display = 'none';
+    } else {
+      iconPlay.style.display  = 'none';
+      iconPause.style.display = '';
+    }
+  }
+
+  function showControls() {
+    controls.classList.add('visible');
+    clearTimeout(controlsHideTimer);
+    controlsHideTimer = setTimeout(() => {
+      if (!video.paused && !isDragging) controls.classList.remove('visible');
+    }, 2800);
+  }
+
+  function updateProgress() {
+    if (!video.duration) return;
+    const pct = (video.currentTime / video.duration) * 100;
+    progressFill.style.width = pct + '%';
+    progressThumb.style.left = pct + '%';
+    timeDisplay.textContent  = `${fmt(video.currentTime)}  /  ${fmt(video.duration)}`;
+  }
+
+  // ── First play via splash button ──────────────────────────────
+  playSplashBtn.addEventListener('click', () => {
+    started = true;
+    splash.classList.add('hidden');
+    video.play();
+    showControls();
+  });
+
+  // ── Click on video: toggle play/pause ─────────────────────────
+  video.addEventListener('click', () => {
+    if (!started) return;
+    if (video.paused) { video.play(); } else { video.pause(); }
+  });
+
+  // ── Play / Pause state changes ────────────────────────────────
+  video.addEventListener('play', () => {
+    updatePlayPauseIcons();
+    pauseOverlay.classList.remove('visible');
+    showControls();
+  });
+
+  video.addEventListener('pause', () => {
+    updatePlayPauseIcons();
+    // Show pause icon briefly, then fade
+    pauseOverlay.classList.add('visible');
+    clearTimeout(pauseIconTimer);
+    pauseIconTimer = setTimeout(() => pauseOverlay.classList.remove('visible'), 1400);
+    controls.classList.add('visible');
+    clearTimeout(controlsHideTimer);
+  });
+
+  video.addEventListener('ended', () => {
+    updatePlayPauseIcons();
+    controls.classList.add('visible');
+  });
+
+  // ── Progress bar ──────────────────────────────────────────────
+  video.addEventListener('timeupdate', updateProgress);
+
+  function seekTo(e) {
+    const rect  = progressTrack.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    video.currentTime = ratio * video.duration;
+    updateProgress();
+  }
+
+  progressTrack.addEventListener('mousedown', e => {
+    isDragging = true;
+    seekTo(e);
+  });
+  document.addEventListener('mousemove', e => { if (isDragging) seekTo(e); });
+  document.addEventListener('mouseup',   () => { isDragging = false; });
+
+  // Touch support
+  progressTrack.addEventListener('touchstart', e => {
+    isDragging = true;
+    seekTo(e.touches[0]);
+  }, { passive: true });
+  document.addEventListener('touchmove',  e => { if (isDragging) seekTo(e.touches[0]); }, { passive: true });
+  document.addEventListener('touchend',   () => { isDragging = false; });
+
+  // ── Controls visibility on hover ─────────────────────────────
+  document.getElementById('player-wrap').addEventListener('mousemove', () => {
+    if (started) showControls();
+  });
+
+  // ── Buttons ──────────────────────────────────────────────────
+  playPauseBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    if (video.paused) { video.play(); } else { video.pause(); }
+  });
+
+  restartBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    video.currentTime = 0;
+    video.play();
+    showControls();
+  });
+
+  // ── Keyboard shortcuts ────────────────────────────────────────
+  document.addEventListener('keydown', e => {
+    if (!started) return;
+    if (e.code === 'Space') { e.preventDefault(); video.paused ? video.play() : video.pause(); }
+    if (e.code === 'ArrowLeft')  { video.currentTime = Math.max(0, video.currentTime - 5); showControls(); }
+    if (e.code === 'ArrowRight') { video.currentTime = Math.min(video.duration, video.currentTime + 5); showControls(); }
+  });
+
+  // ── Init progress display once metadata loads ─────────────────
+  video.addEventListener('loadedmetadata', () => {
+    timeDisplay.textContent = `0:00  /  ${fmt(video.duration)}`;
+  });
+</script>
+
+</body>
+</html>
